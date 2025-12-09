@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Materials Science Demos</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent: #38bdf8;
+            --accent-hover: #0ea5e9;
+            --border: #334155;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            transition: transform 0.2s, border-color 0.2s;
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent);
+        }
+
+        .card h2 {
+            margin: 0 0 12px 0;
+            color: var(--accent);
+            font-size: 1.5rem;
+        }
+
+        .card p {
+            color: var(--text-secondary);
+            line-height: 1.5;
+            margin: 0;
+            flex-grow: 1;
+        }
+
+        .card .arrow {
+            margin-top: 20px;
+            color: var(--accent);
+            font-weight: bold;
+            align-self: flex-end;
+        }
+
+        .placeholder {
+            opacity: 0.5;
+            border-style: dashed;
+            cursor: default;
+        }
+
+        .placeholder:hover {
+            transform: none;
+            border-color: var(--border);
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>Materials Science Interactive Demos</h1>
+        <p class="subtitle">Interactive visualizations for METE 310 Students</p>
+    </header>
+
+    <div class="grid">
+        <a href="broadening.html" class="card">
+            <h2>XRD Broadening</h2>
+            <p>Visualize the effects of Crystallite Size and Microstrain on X-ray diffraction peak shapes. Includes
+                real-time Scherrer and Williamson-Hall analysis.</p>
+            <span class="arrow">Launch Demo &rarr;</span>
+        </a>
+
+        <div class="card placeholder">
+            <h2>More Coming Soon...</h2>
+            <p>Future demos will be added here.</p>
+        </div>
+    </div>
+
+</body>
+
+</html>

@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XRD Broadening Interactive Demo</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent: #38bdf8;
+            --accent-hover: #0ea5e9;
+            --border: #334155;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 10px;
+            /* Reduced padding */
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            /* Reduced sidebar width */
+            gap: 10px;
+            /* Reduced gap */
+            height: 100vh;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            background-color: var(--card-bg);
+            padding: 16px;
+            /* Reduced padding */
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            /* Reduced gap */
+            overflow-y: auto;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-rows: 45% 1fr;
+            /* Fixed proportion */
+            gap: 10px;
+            /* Reduced gap */
+            overflow: hidden;
+            /* Prevent main scroll */
+        }
+
+        .panel {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            padding: 12px;
+            /* Reduced padding */
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            /* Important for grid nesting */
+        }
+
+        h1 {
+            font-size: 1.1rem;
+            margin: 0 0 0.5rem 0;
+            color: var(--accent);
+        }
+
+        h2 {
+            font-size: 0.9rem;
+            margin: 0 0 0.5rem 0;
+            color: var(--text-primary);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 4px;
+            background: var(--border);
+            border-radius: 2px;
+        }
+
+        .control-group {
+            margin-bottom: 12px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            background: transparent;
+            -webkit-appearance: none;
+            margin: 8px 0;
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: var(--accent);
+            margin-top: -6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            background: var(--accent-hover);
+        }
+
+        .value-display {
+            font-family: monospace;
+            color: var(--accent);
+            float: right;
+        }
+
+        .canvas-container {
+            flex: 1;
+            position: relative;
+            min-height: 0;
+        }
+
+        canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        .visuals-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .visual-panel {
+            background: #000;
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            flex: 1;
+            width: 100%;
+            height: 100%;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.875rem;
+        }
+
+        .tab-btn.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+
+        /* Tooltip */
+        .info-icon {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--border);
+            color: var(--text-secondary);
+            text-align: center;
+            line-height: 14px;
+            font-size: 10px;
+            margin-left: 6px;
+            cursor: help;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="sidebar">
+        <a href="landing.html"
+            style="color: var(--text-secondary); text-decoration: none; font-size: 0.85rem; margin-bottom: 10px; display: inline-block;">&larr;
+            Back to Home</a>
+        <h1>XRD Broadening</h1>
+
+        <div class="control-group">
+            <h2>Parameters</h2>
+
+            <div>
+                <label>Crystallite Size (L) <span id="val-size" class="value-display">50
+                        nm</span></label>
+                <input type="range" id="input-size" min="5" max="200" step="1" value="50">
+            </div>
+
+            <div>
+                <label>Microstrain (ε) <span id="val-strain" class="value-display">0.001</span></label>
+                <input type="range" id="input-strain" min="0" max="0.01" step="0.0001" value="0.001">
+            </div>
+
+            <div>
+                <label>Peak Position (2θ) <span id="val-theta" class="value-display">45°</span></label>
+                <input type="range" id="input-theta" min="20" max="80" step="0.1" value="45">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <h2>Physics Info</h2>
+            <p style="font-size: 0.75rem; color: var(--text-secondary); line-height: 1.3;">
+                <strong>Scherrer Eq:</strong> B_size = Kλ / (L cosθ)<br>
+                <strong>Strain Eq:</strong> B_strain = 4ε tanθ<br>
+                <br>
+                <strong>Size Visual:</strong> Shows N planes. Fewer planes = broader peak because
+                destructive
+                interference is incomplete off-angle.
+            </p>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="panel">
+            <div class="tab-buttons">
+                <button class="tab-btn active" onclick="switchView('peak')">Single Peak
+                    Profile</button>
+                <button class="tab-btn" onclick="switchView('wh')">Williamson-Hall Plot</button>
+            </div>
+            <div class="canvas-container" id="view-peak">
+                <canvas id="chart-peak"></canvas>
+            </div>
+            <div class="canvas-container" id="view-wh" style="display: none;">
+                <canvas id="chart-wh"></canvas>
+            </div>
+        </div>
+
+        <div class="visuals-container">
+            <div class="panel">
+                <h2>Crystallite Size Model</h2>
+                <div class="visual-panel" id="vis-size-container">
+                    <canvas id="vis-size"></canvas>
+                </div>
+            </div>
+            <div class="panel">
+                <h2>Microstrain Model</h2>
+                <div class="visual-panel" id="vis-strain-container">
+                    <canvas id="vis-strain"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Constants & State ---
+        const LAMBDA = 0.15406; // Cu K-alpha in nm
+        const K = 0.9; // Scherrer constant
+        const VISUAL_OFFSET_DEG = 0.1; // Offset from center to visualize interference
+
+        const state = {
+            L: 50,      // nm
+            epsilon: 0.001,
+            twoTheta: 45 // degrees
+        };
+
+        // --- Physics Engine ---
+        function toRad(deg) { return deg * Math.PI / 180; }
+
+        function calculateBroadening(L, eps, twoThetaDeg) {
+            const thetaRad = toRad(twoThetaDeg / 2);
+
+            // Size Broadening (Scherrer) - Returns FWHM in Radians
+            // B = K * lambda / (L * cos(theta))
+            const betaSize = (K * LAMBDA) / (L * Math.cos(thetaRad));
+
+            // Strain Broadening - Returns FWHM in Radians
+            // B = 4 * epsilon * tan(theta)
+            const betaStrain = 4 * eps * Math.tan(thetaRad);
+
+            // Total Broadening (Linear sum approx for Lorentzian profiles)
+            const betaTotal = betaSize + betaStrain;
+
+            return { betaSize, betaStrain, betaTotal };
+        }
+
+        function lorentzian(x, x0, fwhm) {
+            const hwhm = fwhm / 2;
+            return (1 / Math.PI) * (hwhm / (Math.pow(x - x0, 2) + Math.pow(hwhm, 2)));
+        }
+
+        // --- Charts ---
+        let peakChart, whChart;
+
+        function initCharts() {
+            // 1. Peak Profile Chart
+            const ctxPeak = document.getElementById('chart-peak').getContext('2d');
+            peakChart = new Chart(ctxPeak, {
+                type: 'line',
+                data: {
+                    datasets: [
+                        {
+                            label: 'Intensity',
+                            borderColor: '#38bdf8',
+                            backgroundColor: 'rgba(56, 189, 248, 0.1)',
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            fill: true,
+                            data: []
+                        },
+                        {
+                            label: 'Visual Ref',
+                            type: 'scatter',
+                            backgroundColor: '#f472b6', // Pink marker
+                            pointRadius: 5,
+                            pointHoverRadius: 7,
+                            data: []
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 0 },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            title: { display: true, text: '2θ (degrees)', color: '#94a3b8' },
+                            grid: { color: '#334155' },
+                            ticks: { color: '#94a3b8' }
+                        },
+                        y: {
+                            display: false,
+                            grid: { display: false },
+                            min: 0,
+                            max: 25
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: false }
+                    }
+                }
+            });
+
+            // 2. Williamson-Hall Chart
+            const ctxWh = document.getElementById('chart-wh').getContext('2d');
+            whChart = new Chart(ctxWh, {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        {
+                            label: 'Data Points',
+                            backgroundColor: '#38bdf8',
+                            data: []
+                        },
+                        {
+                            label: 'Fit Line',
+                            type: 'line',
+                            borderColor: '#f472b6', // Pink
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            data: []
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 0 },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            title: { display: true, text: '4 sin(θ)', color: '#94a3b8' },
+                            grid: { color: '#334155' },
+                            ticks: { color: '#94a3b8' }
+                        },
+                        y: {
+                            type: 'linear',
+                            title: { display: true, text: 'β cos(θ)', color: '#94a3b8' },
+                            grid: { color: '#334155' },
+                            ticks: { color: '#94a3b8' }
+                        }
+                    },
+                    plugins: {
+                        legend: { labels: { color: '#94a3b8' } }
+                    }
+                }
+            });
+        }
+
+        function updatePeakChart() {
+            const center = state.twoTheta;
+            const range = 2.0; // Plot range +/- degrees
+            const steps = 200;
+            const data = [];
+
+            const { betaTotal } = calculateBroadening(state.L, state.epsilon, center);
+            const betaDeg = betaTotal * (180 / Math.PI);
+
+            for (let i = 0; i <= steps; i++) {
+                const x = center - range + (i * (2 * range) / steps);
+                const y = lorentzian(x, center, betaDeg);
+                data.push({ x, y });
+            }
+
+            // Reference point for visualization
+            const refX = center + VISUAL_OFFSET_DEG;
+            const refY = lorentzian(refX, center, betaDeg);
+
+            peakChart.data.datasets[0].data = data;
+            peakChart.data.datasets[1].data = [{ x: refX, y: refY }];
+
+            peakChart.options.scales.x.min = center - range;
+            peakChart.options.scales.x.max = center + range;
+            peakChart.update();
+        }
+
+        function updateWHChart() {
+            const peakAngles = [43, 50, 74, 90, 95];
+            const points = [];
+
+            peakAngles.forEach(angle => {
+                const { betaTotal } = calculateBroadening(state.L, state.epsilon, angle);
+                const thetaRad = toRad(angle / 2);
+                const x = 4 * Math.sin(thetaRad);
+                const y = betaTotal * Math.cos(thetaRad);
+                points.push({ x, y });
+            });
+
+            const slope = state.epsilon;
+            const intercept = (K * LAMBDA) / state.L;
+
+            const lineData = [
+                { x: 0, y: intercept },
+                { x: 5, y: slope * 5 + intercept }
+            ];
+
+            whChart.data.datasets[0].data = points;
+            whChart.data.datasets[1].data = lineData;
+            whChart.update();
+        }
+
+        // --- Visualizations (Canvas) ---
+        const visSizeCanvas = document.getElementById('vis-size');
+        const visStrainCanvas = document.getElementById('vis-strain');
+        const ctxSize = visSizeCanvas.getContext('2d');
+        const ctxStrain = visStrainCanvas.getContext('2d');
+
+        function resizeCanvas() {
+            [visSizeCanvas, visStrainCanvas].forEach(c => {
+                const rect = c.parentElement.getBoundingClientRect();
+                c.width = rect.width;
+                c.height = rect.height;
+            });
+        }
+
+        // Animation state for waves
+        let waveOffset = 0;
+
+        function drawSizeVisual() {
+            const w = visSizeCanvas.width;
+            const h = visSizeCanvas.height;
+            ctxSize.clearRect(0, 0, w, h);
+
+            // 1. Draw Crystal Planes
+            const N = Math.max(3, Math.min(15, Math.floor(state.L / 10)));
+            const planeSpacing = h / (N + 6);
+            const startY = planeSpacing * 2;
+
+            ctxSize.fillStyle = '#fff';
+            ctxSize.font = '12px Inter';
+            ctxSize.fillText(`N = ${N} planes`, 10, 15);
+            ctxSize.fillStyle = '#f472b6';
+            ctxSize.fillText(`Visualizing interference at +${VISUAL_OFFSET_DEG}° offset`, 10, 30);
+
+            // 2. Calculate Physics-based Amplitude Scaling
+            const { betaTotal } = calculateBroadening(state.L, state.epsilon, state.twoTheta);
+            const betaDeg = betaTotal * (180 / Math.PI);
+
+            const intensityMax = lorentzian(state.twoTheta, state.twoTheta, betaDeg);
+            const intensityRef = lorentzian(state.twoTheta + VISUAL_OFFSET_DEG, state.twoTheta, betaDeg);
+
+            // Ratio of current intensity to max possible intensity (for scaling)
+            const baseAmp = 30;
+            const relativeAmp = Math.sqrt(intensityRef / intensityMax);
+            const resultAmp = baseAmp * relativeAmp;
+
+            // Phase shift for visual effect
+            const thetaRad = toRad(state.twoTheta / 2);
+            const deltaThetaRad = toRad(VISUAL_OFFSET_DEG / 2);
+            const phaseShiftPerPlane = 2 * Math.PI * (1 / Math.tan(thetaRad)) * deltaThetaRad;
+
+            const waveFreq = 0.1;
+            const waveXStart = w * 0.4;
+            const waveWidth = w * 0.55;
+
+            // Draw individual waves
+            ctxSize.lineWidth = 1;
+            const componentAmp = 5;
+
+            for (let i = 0; i < N; i++) {
+                const y = startY + i * planeSpacing;
+
+                // Draw Plane
+                ctxSize.strokeStyle = '#334155';
+                ctxSize.beginPath();
+                ctxSize.moveTo(10, y);
+                ctxSize.lineTo(w * 0.3, y);
+                ctxSize.stroke();
+
+                // Draw Atoms
+                ctxSize.fillStyle = '#38bdf8';
+                for (let j = 0; j < 3; j++) {
+                    ctxSize.beginPath();
+                    ctxSize.arc(10 + j * 30, y, 2, 0, Math.PI * 2);
+                    ctxSize.fill();
+                }
+
+                // Draw Individual Sine Wave
+                ctxSize.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+                ctxSize.beginPath();
+                for (let x = 0; x < waveWidth; x++) {
+                    const phase = i * phaseShiftPerPlane;
+                    const val = Math.sin(x * waveFreq - waveOffset + phase);
+                    const wy = y + val * componentAmp;
+                    if (x === 0) ctxSize.moveTo(waveXStart + x, wy);
+                    else ctxSize.lineTo(waveXStart + x, wy);
+                }
+                ctxSize.stroke();
+            }
+
+            // 3. Draw Summation Wave (Forced Amplitude)
+            ctxSize.strokeStyle = '#f472b6';
+            ctxSize.lineWidth = 3;
+            ctxSize.beginPath();
+
+            const sumY = h / 2;
+
+            for (let x = 0; x < waveWidth; x++) {
+                const val = Math.sin(x * waveFreq - waveOffset);
+                const wy = sumY + val * resultAmp;
+                if (x === 0) ctxSize.moveTo(waveXStart + x, wy);
+                else ctxSize.lineTo(waveXStart + x, wy);
+            }
+            ctxSize.stroke();
+
+            // Label
+            ctxSize.fillStyle = '#f472b6';
+            ctxSize.fillText(`Resultant Amp: ${(relativeAmp * 100).toFixed(0)}% of max`, waveXStart, h - 10);
+        }
+
+        function drawStrainVisual() {
+            const w = visStrainCanvas.width;
+            const h = visStrainCanvas.height;
+            ctxStrain.clearRect(0, 0, w, h);
+
+            const centerY = h / 2;
+            const nominalSpacing = 30;
+            const numAtoms = Math.floor(w / nominalSpacing);
+
+            ctxStrain.fillStyle = '#38bdf8';
+            ctxStrain.strokeStyle = '#334155';
+
+            let currentX = 20;
+
+            for (let i = 0; i < numAtoms; i++) {
+                const displacement = (Math.random() - 0.5) * 2 * (state.epsilon * 1000);
+
+                if (i > 0) {
+                    ctxStrain.beginPath();
+                    ctxStrain.moveTo(currentX - (nominalSpacing + displacement), centerY);
+                    ctxStrain.lineTo(currentX, centerY);
+                    ctxStrain.stroke();
+                }
+
+                ctxStrain.beginPath();
+                ctxStrain.arc(currentX, centerY, 6, 0, Math.PI * 2);
+                ctxStrain.fill();
+
+                ctxStrain.beginPath();
+                ctxStrain.arc(20 + i * nominalSpacing, centerY + 20, 2, 0, Math.PI * 2);
+                ctxStrain.fillStyle = '#334155';
+                ctxStrain.fill();
+                ctxStrain.fillStyle = '#38bdf8';
+
+                currentX += nominalSpacing + displacement;
+            }
+
+            ctxStrain.fillStyle = '#fff';
+            ctxStrain.fillText(`Lattice Distortion: ${(state.epsilon * 100).toFixed(2)}%`, 10, 20);
+            ctxStrain.fillStyle = '#94a3b8';
+            ctxStrain.fillText(`(Bottom dots show ideal lattice)`, 10, 40);
+        }
+
+        function updateVisuals() {
+            drawSizeVisual();
+            drawStrainVisual();
+        }
+
+        // --- Main Loop & Events ---
+        function update() {
+            updatePeakChart();
+            updateWHChart();
+            updateVisuals();
+        }
+
+        function animate() {
+            waveOffset += 0.1;
+            updateVisuals();
+            requestAnimationFrame(animate);
+        }
+
+        // Event Listeners
+        document.getElementById('input-size').addEventListener('input', (e) => {
+            state.L = parseFloat(e.target.value);
+            document.getElementById('val-size').textContent = state.L + ' nm';
+            updatePeakChart();
+            updateWHChart();
+        });
+
+        document.getElementById('input-strain').addEventListener('input', (e) => {
+            state.epsilon = parseFloat(e.target.value);
+            document.getElementById('val-strain').textContent = state.epsilon.toFixed(4);
+            updatePeakChart();
+            updateWHChart();
+        });
+
+        document.getElementById('input-theta').addEventListener('input', (e) => {
+            state.twoTheta = parseFloat(e.target.value);
+            document.getElementById('val-theta').textContent = state.twoTheta.toFixed(1) + '°';
+            updatePeakChart();
+            updateWHChart();
+        });
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            updateVisuals();
+        });
+
+        // Tab Switching
+        window.switchView = function (viewName) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+
+            if (viewName === 'peak') {
+                document.getElementById('view-peak').style.display = 'block';
+                document.getElementById('view-wh').style.display = 'none';
+            } else {
+                document.getElementById('view-peak').style.display = 'none';
+                document.getElementById('view-wh').style.display = 'block';
+            }
+        };
+
+        // Init
+        initCharts();
+        resizeCanvas();
+        update();
+        animate(); // Start animation
+
+    </script>
+</body>
+
+</html>
