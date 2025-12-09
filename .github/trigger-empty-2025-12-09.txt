@@ -1,0 +1,3 @@
+Trigger: cause a new GitHub Actions run to attempt Pages deployment.
+Date: 2025-12-09
+Author: copilot
